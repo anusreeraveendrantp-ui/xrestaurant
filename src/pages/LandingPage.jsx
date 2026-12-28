@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import HeroCarousel from '../components/HeroCarousel'
 import './LandingPage.css'
@@ -7,7 +7,6 @@ const STATES_API = 'https://crudcrud.com/api/4cf5cb94553a4beba95c8f4221ac8b6a/st
 const CITIES_API = (stateId) =>
   `https://crudcrud.com/api/4cf5cb94553a4beba95c8f4221ac8b6a/cities?stateId=${stateId}`
 
-// Fallback static data in case the API is slow / unavailable
 const FALLBACK_STATES = [
   { _id: 'AL', name: 'Alabama' },
   { _id: 'AK', name: 'Alaska' },
@@ -80,12 +79,18 @@ export default function LandingPage() {
   const [states, setStates] = useState([])
   const [cities, setCities] = useState([])
   const [selectedState, setSelectedState] = useState('')
+  const [selectedStateId, setSelectedStateId] = useState('')
   const [selectedCity, setSelectedCity] = useState('')
   const [loadingStates, setLoadingStates] = useState(true)
   const [loadingCities, setLoadingCities] = useState(false)
-  const [searching, setSearching] = useState(false)
+  const [stateOpen, setStateOpen] = useState(false)
+  const [cityOpen, setCityOpen] = useState(false)
+  const [stateSearch, setStateSearch] = useState('')
+  const [citySearch, setCitySearch] = useState('')
 
-  // Fetch states on mount
+  const stateRef = useRef(null)
+  const cityRef = useRef(null)
+
   useEffect(() => {
     setLoadingStates(true)
     fetch(STATES_API)
@@ -98,42 +103,69 @@ export default function LandingPage() {
       .finally(() => setLoadingStates(false))
   }, [])
 
-  // Fetch cities when state changes
   useEffect(() => {
-    if (!selectedState) {
+    if (!selectedStateId) {
       setCities([])
       setSelectedCity('')
       return
     }
     setLoadingCities(true)
     setSelectedCity('')
-    fetch(CITIES_API(selectedState))
+    fetch(CITIES_API(selectedStateId))
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           setCities(data)
         } else {
-          // Use fallback cities keyed by state id
-          const fb = FALLBACK_CITIES[selectedState]
+          const fb = FALLBACK_CITIES[selectedStateId]
           setCities(fb ? fb.map((c) => ({ _id: c, name: c })) : [])
         }
       })
       .catch(() => {
-        const fb = FALLBACK_CITIES[selectedState]
+        const fb = FALLBACK_CITIES[selectedStateId]
         setCities(fb ? fb.map((c) => ({ _id: c, name: c })) : [])
       })
       .finally(() => setLoadingCities(false))
-  }, [selectedState])
+  }, [selectedStateId])
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (stateRef.current && !stateRef.current.contains(e.target)) setStateOpen(false)
+      if (cityRef.current && !cityRef.current.contains(e.target)) setCityOpen(false)
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const handleStateSelect = (s) => {
+    setSelectedState(s.name)
+    setSelectedStateId(s._id)
+    setStateOpen(false)
+    setStateSearch('')
+    setCityOpen(false)
+    setSelectedCity('')
+  }
+
+  const handleCitySelect = (cityName) => {
+    setSelectedCity(cityName)
+    setCityOpen(false)
+    setCitySearch('')
+  }
 
   const handleSearch = (e) => {
     e.preventDefault()
     if (!selectedState || !selectedCity) return
-    const stateName =
-      states.find((s) => String(s._id) === selectedState)?.name || selectedState
-    const cityName =
-      typeof selectedCity === 'string' ? selectedCity : selectedCity
-    navigate(`/search?state=${encodeURIComponent(stateName)}&city=${encodeURIComponent(cityName)}`)
+    navigate(`/search?state=${encodeURIComponent(selectedState)}&city=${encodeURIComponent(selectedCity)}`)
   }
+
+  const filteredStates = states.filter((s) =>
+    s.name.toLowerCase().includes(stateSearch.toLowerCase())
+  )
+
+  const filteredCities = cities.filter((c) =>
+    (c.name || c._id).toLowerCase().includes(citySearch.toLowerCase())
+  )
 
   return (
     <div className="landing">
@@ -146,51 +178,91 @@ export default function LandingPage() {
 
           <form className="search-form" onSubmit={handleSearch}>
             <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="state-select">State</label>
-                <div id="state">
-                  <select
-                    id="state-select"
-                    className="form-select"
-                    value={selectedState}
-                    onChange={(e) => setSelectedState(e.target.value)}
-                    disabled={loadingStates}
-                  >
-                    <option value="">
-                      {loadingStates ? 'Loading states…' : '— Select State —'}
-                    </option>
-                    {states.map((s) => (
-                      <option key={s._id} value={s._id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
+              {/* State dropdown */}
+              <div className="form-group" ref={stateRef}>
+                <label htmlFor="state-input">State</label>
+                <div id="state" className="custom-dropdown">
+                  <input
+                    id="state-input"
+                    className="dropdown-input"
+                    type="text"
+                    placeholder={loadingStates ? 'Loading states…' : '— Select State —'}
+                    value={stateOpen ? stateSearch : selectedState}
+                    readOnly={!stateOpen}
+                    onChange={(e) => setStateSearch(e.target.value)}
+                    onClick={() => {
+                      if (!loadingStates) {
+                        setStateOpen((o) => !o)
+                        setStateSearch('')
+                      }
+                    }}
+                    autoComplete="off"
+                  />
+                  {stateOpen && (
+                    <ul className="dropdown-list" id="state-list">
+                      {filteredStates.map((s) => (
+                        <li
+                          key={s._id}
+                          className={`dropdown-item ${selectedStateId === s._id ? 'selected' : ''}`}
+                          onClick={() => handleStateSelect(s)}
+                        >
+                          {s.name}
+                        </li>
+                      ))}
+                      {filteredStates.length === 0 && (
+                        <li className="dropdown-item no-results">No states found</li>
+                      )}
+                    </ul>
+                  )}
                 </div>
               </div>
 
-              <div className="form-group">
-                <label htmlFor="city-select">City</label>
-                <div id="city">
-                  <select
-                    id="city-select"
-                    className="form-select"
-                    value={selectedCity}
-                    onChange={(e) => setSelectedCity(e.target.value)}
-                    disabled={!selectedState || loadingCities}
-                  >
-                    <option value="">
-                      {!selectedState
+              {/* City dropdown */}
+              <div className="form-group" ref={cityRef}>
+                <label htmlFor="city-input">City</label>
+                <div id="city" className="custom-dropdown">
+                  <input
+                    id="city-input"
+                    className="dropdown-input"
+                    type="text"
+                    placeholder={
+                      !selectedStateId
                         ? '— Select a state first —'
                         : loadingCities
                         ? 'Loading cities…'
-                        : '— Select City —'}
-                    </option>
-                    {cities.map((c) => (
-                      <option key={c._id} value={c.name || c._id}>
-                        {c.name || c._id}
-                      </option>
-                    ))}
-                  </select>
+                        : '— Select City —'
+                    }
+                    value={cityOpen ? citySearch : selectedCity}
+                    readOnly={!cityOpen}
+                    onChange={(e) => setCitySearch(e.target.value)}
+                    onClick={() => {
+                      if (selectedStateId && !loadingCities) {
+                        setCityOpen((o) => !o)
+                        setCitySearch('')
+                      }
+                    }}
+                    disabled={!selectedStateId || loadingCities}
+                    autoComplete="off"
+                  />
+                  {cityOpen && (
+                    <ul className="dropdown-list" id="city-list">
+                      {filteredCities.map((c) => {
+                        const name = c.name || c._id
+                        return (
+                          <li
+                            key={c._id}
+                            className={`dropdown-item ${selectedCity === name ? 'selected' : ''}`}
+                            onClick={() => handleCitySelect(name)}
+                          >
+                            {name}
+                          </li>
+                        )
+                      })}
+                      {filteredCities.length === 0 && (
+                        <li className="dropdown-item no-results">No cities found</li>
+                      )}
+                    </ul>
+                  )}
                 </div>
               </div>
             </div>
