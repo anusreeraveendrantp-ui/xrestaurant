@@ -55,7 +55,7 @@ export default function MyBookings() {
                 <span className="booking-icon">🍽️</span>
               </div>
               <div className="booking-info">
-                <h3 className="booking-restaurant">{booking.restaurant}</h3>
+                <h3 className="booking-restaurant">{booking.restaurant || booking.name}</h3>
                 <p className="booking-address">
                   📍 {booking.address}, {booking.city}, {booking.state}
                 </p>
