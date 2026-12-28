@@ -5,7 +5,7 @@ import BookingModal from '../components/BookingModal'
 import './SearchResults.css'
 
 const RESTAURANTS_API = (city, state) =>
-  `/api/restaurants?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}`
+  `https://restaurantdata.onrender.com/restaurants?state=${encodeURIComponent(state)}&city=${encodeURIComponent(city)}`
 
 // Fallback mock generator
 function generateMockRestaurants(city, state) {
