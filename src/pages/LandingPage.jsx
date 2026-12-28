@@ -4,8 +4,6 @@ import HeroCarousel from '../components/HeroCarousel'
 import './LandingPage.css'
 
 const STATES_API = 'https://crudcrud.com/api/4cf5cb94553a4beba95c8f4221ac8b6a/states'
-const CITIES_API = (stateId) =>
-  `https://crudcrud.com/api/4cf5cb94553a4beba95c8f4221ac8b6a/cities?stateId=${stateId}`
 
 const FALLBACK_STATES = [
   { _id: 'AL', name: 'Alabama' },
@@ -60,64 +58,91 @@ const FALLBACK_STATES = [
   { _id: 'WY', name: 'Wyoming' },
 ]
 
-const FALLBACK_CITIES = {
+// City data keyed by state _id — instant, no network required
+const CITIES_BY_STATE = {
+  AL: ['Birmingham', 'Montgomery', 'Huntsville', 'Mobile', 'Tuscaloosa'],
+  AK: ['Anchorage', 'Fairbanks', 'Juneau', 'Sitka', 'Ketchikan'],
+  AZ: ['Phoenix', 'Tucson', 'Mesa', 'Chandler', 'Scottsdale'],
+  AR: ['Little Rock', 'Fort Smith', 'Fayetteville', 'Springdale', 'Jonesboro'],
   CA: ['Los Angeles', 'San Francisco', 'San Diego', 'Sacramento', 'San Jose'],
-  NY: ['New York City', 'Buffalo', 'Rochester', 'Albany', 'Syracuse'],
-  TX: ['Houston', 'Dallas', 'Austin', 'San Antonio', 'Fort Worth'],
+  CO: ['Denver', 'Colorado Springs', 'Aurora', 'Fort Collins', 'Lakewood'],
+  CT: ['Bridgeport', 'New Haven', 'Hartford', 'Stamford', 'Waterbury'],
+  DE: ['Wilmington', 'Dover', 'Newark', 'Middletown', 'Smyrna'],
   FL: ['Miami', 'Orlando', 'Tampa', 'Jacksonville', 'Fort Lauderdale'],
-  IL: ['Chicago', 'Aurora', 'Rockford', 'Joliet', 'Naperville'],
-  PA: ['Philadelphia', 'Pittsburgh', 'Allentown', 'Erie', 'Reading'],
-  OH: ['Columbus', 'Cleveland', 'Cincinnati', 'Toledo', 'Akron'],
   GA: ['Atlanta', 'Augusta', 'Columbus', 'Savannah', 'Athens'],
+  HI: ['Honolulu', 'Pearl City', 'Hilo', 'Kailua', 'Waipahu'],
+  ID: ['Boise', 'Nampa', 'Meridian', 'Idaho Falls', 'Pocatello'],
+  IL: ['Chicago', 'Aurora', 'Rockford', 'Joliet', 'Naperville'],
+  IN: ['Indianapolis', 'Fort Wayne', 'Evansville', 'South Bend', 'Carmel'],
+  IA: ['Des Moines', 'Cedar Rapids', 'Davenport', 'Sioux City', 'Iowa City'],
+  KS: ['Wichita', 'Overland Park', 'Kansas City', 'Topeka', 'Olathe'],
+  KY: ['Louisville', 'Lexington', 'Bowling Green', 'Owensboro', 'Covington'],
+  LA: ['New Orleans', 'Baton Rouge', 'Shreveport', 'Metairie', 'Lafayette'],
+  ME: ['Portland', 'Lewiston', 'Bangor', 'South Portland', 'Auburn'],
+  MD: ['Baltimore', 'Columbia', 'Germantown', 'Silver Spring', 'Annapolis'],
+  MA: ['Boston', 'Worcester', 'Springfield', 'Cambridge', 'Lowell'],
+  MI: ['Detroit', 'Grand Rapids', 'Warren', 'Sterling Heights', 'Ann Arbor'],
+  MN: ['Minneapolis', 'Saint Paul', 'Rochester', 'Duluth', 'Bloomington'],
+  MS: ['Jackson', 'Gulfport', 'Southaven', 'Hattiesburg', 'Biloxi'],
+  MO: ['Kansas City', 'Saint Louis', 'Springfield', 'Columbia', 'Independence'],
+  MT: ['Billings', 'Missoula', 'Great Falls', 'Bozeman', 'Butte'],
+  NE: ['Omaha', 'Lincoln', 'Bellevue', 'Grand Island', 'Kearney'],
+  NV: ['Las Vegas', 'Henderson', 'Reno', 'North Las Vegas', 'Sparks'],
+  NH: ['Manchester', 'Nashua', 'Concord', 'Derry', 'Dover'],
+  NJ: ['Newark', 'Jersey City', 'Paterson', 'Elizabeth', 'Trenton'],
+  NM: ['Albuquerque', 'Las Cruces', 'Rio Rancho', 'Santa Fe', 'Roswell'],
+  NY: ['New York City', 'Buffalo', 'Rochester', 'Albany', 'Syracuse'],
   NC: ['Charlotte', 'Raleigh', 'Greensboro', 'Durham', 'Winston-Salem'],
+  ND: ['Fargo', 'Bismarck', 'Grand Forks', 'Minot', 'West Fargo'],
+  OH: ['Columbus', 'Cleveland', 'Cincinnati', 'Toledo', 'Akron'],
+  OK: ['Oklahoma City', 'Tulsa', 'Norman', 'Broken Arrow', 'Lawton'],
+  OR: ['Portland', 'Salem', 'Eugene', 'Gresham', 'Hillsboro'],
+  PA: ['Philadelphia', 'Pittsburgh', 'Allentown', 'Erie', 'Reading'],
+  RI: ['Providence', 'Cranston', 'Warwick', 'Pawtucket', 'East Providence'],
+  SC: ['Columbia', 'Charleston', 'North Charleston', 'Mount Pleasant', 'Greenville'],
+  SD: ['Sioux Falls', 'Rapid City', 'Aberdeen', 'Brookings', 'Watertown'],
+  TN: ['Nashville', 'Memphis', 'Knoxville', 'Chattanooga', 'Clarksville'],
+  TX: ['Houston', 'Dallas', 'Austin', 'San Antonio', 'Fort Worth'],
+  UT: ['Salt Lake City', 'West Valley City', 'Provo', 'West Jordan', 'Orem'],
+  VT: ['Burlington', 'South Burlington', 'Rutland', 'Barre', 'Montpelier'],
+  VA: ['Virginia Beach', 'Norfolk', 'Chesapeake', 'Richmond', 'Newport News'],
   WA: ['Seattle', 'Spokane', 'Tacoma', 'Bellevue', 'Kirkland'],
+  WV: ['Charleston', 'Huntington', 'Morgantown', 'Parkersburg', 'Wheeling'],
+  WI: ['Milwaukee', 'Madison', 'Green Bay', 'Kenosha', 'Racine'],
+  WY: ['Cheyenne', 'Casper', 'Laramie', 'Gillette', 'Rock Springs'],
 }
 
 export default function LandingPage() {
   const navigate = useNavigate()
 
-  const [states, setStates] = useState([])
+  const [states, setStates] = useState(FALLBACK_STATES)
   const [cities, setCities] = useState([])
   const [selectedState, setSelectedState] = useState(null)
   const [selectedCity, setSelectedCity] = useState(null)
-  const [loadingStates, setLoadingStates] = useState(true)
-  const [loadingCities, setLoadingCities] = useState(false)
+  const [loadingStates, setLoadingStates] = useState(false)
 
+  // Try to fetch states from API; fall back to static data
   useEffect(() => {
     setLoadingStates(true)
     fetch(STATES_API)
       .then((r) => r.json())
       .then((data) => {
-        const list = Array.isArray(data) && data.length > 0 ? data : FALLBACK_STATES
-        setStates(list)
+        if (Array.isArray(data) && data.length > 0) setStates(data)
       })
-      .catch(() => setStates(FALLBACK_STATES))
+      .catch(() => {/* keep fallback */})
       .finally(() => setLoadingStates(false))
   }, [])
 
+  // Set cities immediately from local data when state changes
   useEffect(() => {
     if (!selectedState) {
       setCities([])
       setSelectedCity(null)
       return
     }
-    setLoadingCities(true)
+    const list = CITIES_BY_STATE[selectedState._id] || []
+    setCities(list)
     setSelectedCity(null)
-    fetch(CITIES_API(selectedState._id))
-      .then((r) => r.json())
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setCities(data)
-        } else {
-          const fb = FALLBACK_CITIES[selectedState._id]
-          setCities(fb ? fb.map((c) => ({ _id: c, name: c })) : [])
-        }
-      })
-      .catch(() => {
-        const fb = FALLBACK_CITIES[selectedState._id]
-        setCities(fb ? fb.map((c) => ({ _id: c, name: c })) : [])
-      })
-      .finally(() => setLoadingCities(false))
   }, [selectedState])
 
   const handleSearch = (e) => {
@@ -139,18 +164,18 @@ export default function LandingPage() {
 
           <form className="search-form" onSubmit={handleSearch}>
             <div className="form-row">
-              {/* State list */}
+              {/* State list — always visible */}
               <div className="form-group">
                 <label>State</label>
                 <div id="state" className="list-select-wrapper">
-                  {loadingStates ? (
+                  {loadingStates && states.length === 0 ? (
                     <p className="list-loading">Loading states…</p>
                   ) : (
                     <ul className="list-select">
                       {states.map((s) => (
                         <li
                           key={s._id}
-                          className={`list-select-item ${selectedState?._id === s._id ? 'active' : ''}`}
+                          className={`list-select-item${selectedState?._id === s._id ? ' active' : ''}`}
                           onClick={() => setSelectedState(s)}
                         >
                           {s.name}
@@ -161,28 +186,23 @@ export default function LandingPage() {
                 </div>
               </div>
 
-              {/* City list */}
+              {/* City list — always visible once state selected */}
               <div className="form-group">
                 <label>City</label>
                 <div id="city" className="list-select-wrapper">
                   {!selectedState ? (
                     <p className="list-placeholder">Select a state first</p>
-                  ) : loadingCities ? (
-                    <p className="list-loading">Loading cities…</p>
                   ) : (
                     <ul className="list-select">
-                      {cities.map((c) => {
-                        const name = c.name || c._id
-                        return (
-                          <li
-                            key={c._id}
-                            className={`list-select-item ${selectedCity === name ? 'active' : ''}`}
-                            onClick={() => setSelectedCity(name)}
-                          >
-                            {name}
-                          </li>
-                        )
-                      })}
+                      {cities.map((city) => (
+                        <li
+                          key={city}
+                          className={`list-select-item${selectedCity === city ? ' active' : ''}`}
+                          onClick={() => setSelectedCity(city)}
+                        >
+                          {city}
+                        </li>
+                      ))}
                     </ul>
                   )}
                 </div>
