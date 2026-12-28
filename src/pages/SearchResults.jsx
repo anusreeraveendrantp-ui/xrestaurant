@@ -4,10 +4,8 @@ import RestaurantCard from '../components/RestaurantCard'
 import BookingModal from '../components/BookingModal'
 import './SearchResults.css'
 
-// Zomato-style public restaurant search API (via RapidAPI proxy equivalent)
-// We'll use a free open-source restaurants API
 const RESTAURANTS_API = (city, state) =>
-  `https://restaurants-api6.p.rapidapi.com/?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}`
+  `/api/restaurants?city=${encodeURIComponent(city)}&state=${encodeURIComponent(state)}`
 
 // Fallback mock generator
 function generateMockRestaurants(city, state) {
@@ -48,13 +46,8 @@ export default function SearchResults() {
     setLoading(true)
     setRestaurants([])
 
-    // Try the API; fall back to mock data
-    fetch(RESTAURANTS_API(city, state), {
-      headers: {
-        'X-RapidAPI-Host': 'restaurants-api6.p.rapidapi.com',
-        'X-RapidAPI-Key': 'DEMO',
-      },
-    })
+    // Fetch restaurants; fall back to mock data if API unavailable
+    fetch(RESTAURANTS_API(city, state))
       .then((r) => {
         if (!r.ok) throw new Error('API unavailable')
         return r.json()
